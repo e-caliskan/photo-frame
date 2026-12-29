@@ -49,6 +49,8 @@
     ]) +
     slider('topSize', 'Üst satır boyu', 'Top line height') +
     slider('bottomSize', 'Alt satır boyu', 'Bottom line height') +
+    slider('sink', 'Alt satırın çerçeveye gömülmesi', 'Bottom line sunk into frame', '%') +
+    `<p class="note" data-en="Share of the letter height hidden in the frame. Text with backing or with tails (Ş, ç, g) starts higher, and this setting moves it down too.">Harf boyunun çerçeve içinde kalan kısmı. Zeminli yazı ve kuyruklu harfler (Ş, ç, g) daha yukarıda başlar, bu ayar onları da aşağı indirir.</p>` +
     slider('textDepth', 'Yazı kalınlığı', 'Text thickness') +
     `<div class="row"><label class="check"><input type="checkbox" id="fit"><span data-en="Shrink long text to the top edge">Uzun yazıyı üst kenara sığdır</span></label></div></fieldset>` +
     `<fieldset>${head('Çerçeve boyu', 'Frame size')}<div class="chips">${[80, 100, 120, 150, 200].map((v) => `<button type="button" data-set="width" data-value="${v}">${v / 10} cm</button>`).join('')}</div>` +

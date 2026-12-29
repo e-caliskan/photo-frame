@@ -82,6 +82,25 @@ let turn = 0;
     assert(low > 0.7, font + ': zeminli harf çerçeveye değiyor');
     assert(seen > 0.9 * (high - low), font + ': harfin altı kesiliyor ' + seen / (high - low));
   }
+  // Gömülme ayarı satırı her yazı biçiminde harf boyunun yüzdesi kadar indirir.
+  for (const style of ['letters', 'plate'])
+    for (const name of ['AY', 'YAŞ']) {
+      const [none, deep] = [0, 50].map((sink) => {
+        const change = { style, sink, fit: false, bottomSize: 20 };
+        run(`gömülme ${sink} ${style} ${name}`, change, ['', name]);
+        return Cerceve.build(M, Cerceve.read({ ...base, ...change }), ['', name]).box.max[1];
+      });
+      assert(Math.abs(none - deep - 10) < 0.01, `gömülme ${style} ${name}: ${none - deep}`);
+    }
+  // Derine inen kalın yazı fotoğraf yuvasını ve ağzındaki pahı doldurmaz.
+  {
+    const deep = { sink: 50, bottomSize: 30, border: 6, chamfer: 2, depth: 10, textDepth: 40 };
+    const r = Cerceve.build(M, Cerceve.read({ ...base, ...deep }), ['', 'AY']), { inA, chamfer, depth } = r.plan;
+    for (let i = 0; i < r.pos.length; i += 3) {
+      const [x, y, z] = r.pos.subarray(i, i + 3), open = inA + Math.max(0, z - (depth - chamfer));
+      if (Math.abs(x) < 20 && y > 0 && z > r.plan.floor + 1e-3) assert(y > open - 1e-3, 'yazı fotoğraf yuvasına taşıyor');
+    }
+  }
   assert.equal(Cerceve.build(M, Cerceve.read({ width: 40, magnetD: 30 }), ['1', '']).error, 'magnet');
   assert.equal(Cerceve.names(Cerceve.read({ mode: 'set', top: '#', from: 1, to: 12 })).length, 12);
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;

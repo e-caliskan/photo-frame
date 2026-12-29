@@ -15,6 +15,7 @@ const Cerceve = (() => {
     spread: [0, 100, 5, 100],
     topSize: [5, 60, 0.5, 15],
     bottomSize: [5, 60, 0.5, 12],
+    sink: [0, 50, 1, 8], // çerçeveye oturan satırın gömülen kısmı, harf boyunun yüzdesi
     textDepth: [2, 40, 0.5, 6],
     from: [0, 99, 1, 1],
     to: [0, 99, 1, 12],
@@ -241,12 +242,15 @@ const Cerceve = (() => {
       smallest = Math.min(smallest, k);
       const wide = (b.max[0] - b.min[0]) * k;
       // Alttaki parçaya gömülme payı. Küçük harfin altı kesilmesin diye boyla orantılıdır.
-      const sink = lines.length ? Math.max(0.5, k * 0.05) : Math.min(1.5, k * 0.08);
+      // Çerçeveye oturan satırınki ayardan gelir, üstündeki satır onunla birlikte iner.
+      const sink = lines.length ? Math.max(0.5, k * 0.05) : (k * s.sink) / 100;
+      // Zeminli ve kuyruklu yazı çerçevenin üstünde başlar, ayarın varsayılandan farkı kadar kayar.
+      const shift = lines.length ? 0 : (k * (s.sink - limits.sink[3])) / 100;
       // Taban çizgisinin altına inen kuyruklar (Ş, Ç, g) alttaki parçada kaybolmasın diye
       // satır kuyruk kadar yükselir, altı arka katmanda bir şeritle dolar.
       const drop = b.min[1] < (plate ? 0 : -0.06) ? -b.min[1] * k : 0;
       // Zeminli yazıyı zemin taşır, harfler hiçbir şeye binmeden açıkta durur.
-      const base = plate ? top + drop + Math.max(0.8, k * 0.1) : drop ? top + drop + 0.3 : top - sink;
+      const base = plate ? top + drop + Math.max(0.8, k * 0.1) - shift : drop ? top + drop + 0.3 - shift : top - sink;
       // Birbirine tek noktada değen harfler STL'de bozuk kenar bırakır, 0,1 mm'den yakın olanlar kaynaşır.
       const fused = keep(keep(keep(raw.scale(k)).offset(0.05, 'Miter', 2)).offset(-0.045, 'Miter', 2));
       const line = keep(fused.translate((-(b.min[0] + b.max[0]) / 2) * k, base));
@@ -321,11 +325,17 @@ const Cerceve = (() => {
       let model = body;
       if (solids) {
         // Yazı çerçeve kenarına gömülür, fotoğraf yuvasına ve mıknatıs deliklerine taşmaz.
-        const inner = keep(keep(new M.CrossSection([hexagon(p.inR + 0.6)])).extrude(p.depth + 1));
+        const mouth = keep(new M.CrossSection([hexagon(p.inR + 0.6)]));
+        const inner = [keep(mouth.extrude(p.depth + 1))];
+        if (p.chamfer) {
+          // Derine gömülen kalın yazı yuvanın ağzındaki pahı da doldurmaz.
+          const wide = (p.inR + 0.6 + (2 * p.chamfer) / COS) / (p.inR + 0.6);
+          inner.push(keep(keep(mouth.extrude(2 * p.chamfer, 0, 0, [wide, wide])).translate(0, 0, p.depth - p.chamfer)));
+        }
         const pins = p.holes.map(([x, y]) =>
           keep(keep(M.Manifold.cylinder(p.hole.h, p.hole.d / 2 + 1, p.hole.d / 2 + 1, 48)).translate(x, y, 0)),
         );
-        const text = keep(keep(M.Manifold.union(solids)).subtract(keep(M.Manifold.union([inner, ...pins]))));
+        const text = keep(keep(M.Manifold.union(solids)).subtract(keep(M.Manifold.union([...inner, ...pins]))));
         model = keep(body.add(text));
       }
       const pieces = model.decompose().map(keep).length;

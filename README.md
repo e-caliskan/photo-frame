@@ -9,6 +9,7 @@
 ## Özellikler
 
 - İki satır yazı, Türkçe karakterli altı yazı tipi, ♥ ve ★
+- Alt satırın çerçeveye ne kadar gömüleceği
 - 40–250 mm en, ayarlanabilir kenar genişliği, derinlik ve taban
 - Mıknatıs çapı, kalınlığı, boşluk payı, delik sayısı ve yeri
 - Numaralı set: örneğin 1–12 ay için 12 STL içeren ZIP
