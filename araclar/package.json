@@ -1,0 +1,11 @@
+{
+  "name": "foto-frame-paket",
+  "private": true,
+  "scripts": { "build": "node paket.cjs", "harf": "node harf.cjs" },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "manifold-3d": "4.0.0",
+    "opentype.js": "2.0.2",
+    "three": "0.188.0"
+  }
+}

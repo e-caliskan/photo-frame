@@ -1,0 +1,83 @@
+// Bağımlılıksız Node testi: node kontrol.cjs
+// Paralel çalıştırmak için parça numarası verilebilir: node kontrol.cjs 1/4
+// Farklı ayarlarla üretilen her STL kapalı, tek parça ve ölçüsünde olmalı.
+const assert = require('node:assert/strict'), fs = require('node:fs'), vm = require('node:vm'), path = require('node:path');
+const load = (f) => vm.runInThisContext(fs.readFileSync(path.join(__dirname, f), 'utf8') +
+  { 'harfler.js': ';globalThis.HARFLER=HARFLER', 'motor.js': ';globalThis.Cerceve=Cerceve', 'lib/paket.js': ';globalThis.Paket=Paket' }[f], { filename: f });
+['lib/paket.js', 'harfler.js', 'motor.js'].forEach(load);
+
+function verify(data, label) {
+  const v = new DataView(data.buffer), n = v.getUint32(80, true);
+  assert.equal(data.length, 84 + 50 * n);
+  const edges = new Map(); let flat = 0;
+  for (let p = 84; p < data.length; p += 50) {
+    const k = [0, 1, 2].map((i) => [0, 4, 8].map((j) => { const x = v.getFloat32(p + 12 + 12 * i + j, true); assert(Number.isFinite(x)); return x || 0; }).join());
+    if (k[0] === k[1] || k[1] === k[2] || k[2] === k[0]) { flat++; continue; }
+    for (let j = 0; j < 3; j++) {
+      const a = k[j], b = k[(j + 1) % 3], key = a < b ? a + ';' + b : b + ';' + a, e = edges.get(key) || [0, 0];
+      e[0]++; e[1] += a < b ? 1 : -1; edges.set(key, e);
+    }
+  }
+  let open = 0, multi = 0;
+  for (const [c, bal] of edges.values()) { if (bal) open++; if (c !== 2) multi++; }
+  assert.equal(open, 0, label + ': açık kenar');
+  assert.equal(multi, 0, label + ': iki yüzden fazla paylaşılan kenar ' + multi);
+  assert.equal(flat, 0, label + ': sıfır alanlı üçgen');
+}
+
+const [part, parts] = (process.argv[2] || '1/1').split('/').map(Number);
+let turn = 0;
+
+(async () => {
+  const M = await Paket.geometri();
+  const base = Cerceve.defaults();
+  const run = (label, change, name) => {
+    if (turn++ % parts !== part - 1) return;
+    const s = Cerceve.read({ ...base, ...change }), t = performance.now();
+    const r = Cerceve.build(M, s, name || Cerceve.names(s)[0]);
+    assert(!r.error, label + ': ' + r.error);
+    assert.equal(r.info.pieces, 1, label + ': ' + r.info.pieces + ' parça');
+    assert(Math.abs(r.box.min[2]) < 1e-4 && Math.abs(r.size[2] - r.plan.depth) < 1e-3, label + ' derinlik');
+    assert(r.size[0] >= s.width - 1e-3);
+    assert.deepEqual(r.info.missing || [], [], label);
+    const d = Cerceve.stl(r); verify(d, label);
+    console.log(label.padEnd(34), r.size.map((x) => x.toFixed(1)).join(' × '), '·', r.tri.length / 3, 'üçgen · köprü', r.info.bridges ?? 0, '·', (performance.now() - t).toFixed(0), 'ms');
+    return r;
+  };
+  run('varsayılan', {});
+  for (let i = 1; i <= 12; i++) run('set ' + i, {}, [String(i), 'AY']);
+  for (const font of Object.keys(HARFLER))
+    for (const style of ['letters', 'plate'])
+      for (const name of [['1', 'AY'], ['12', 'MESES'], ['Şükrü', 'YAŞ'], ['İLKİM', 'Öğüt Çağ'], ['♥', 'Mehmet Ali'], ['', 'ğüşiöç'], ['7', ''], ['', '']])
+        run(font + ' ' + style + ' ' + name.join('/'), { font, style }, name);
+  run('taşan yazı', { fit: false }, ['MUHAMMED EMİN', 'DOĞUM GÜNÜN']);
+  for (const width of [40, 60, 150, 250])
+    for (const count of [0, 1, 2, 3, 4, 6]) {
+      const d = width < 60 ? 5 : 10;
+      const r = run(`en ${width} mıknatıs ${count}×${d}`, { width, count, magnetD: d, magnetH: 2 });
+      if (!r) continue;
+      assert.equal(r.plan.holes.length, count);
+      // Delik hacmi: deliksiz modelle aradaki fark, seçilen çap ve derinliği vermeli.
+      if (count) {
+        const p = r.plan, solid = Cerceve.build(M, Cerceve.read({ ...base, width, count: 0, floor: p.floor }), ['1', 'AY']);
+        const one = (solid.volume - r.volume) / count, want = Math.PI * (p.hole.d / 2) ** 2 * p.hole.h;
+        assert(one > want * 0.998 && one < want + 0.5 * Math.PI * p.hole.d * 0.4 * 0.4 * 1.2 , `delik hacmi ${one} ${want}`);
+      }
+    }
+  run('ince kenar', { border: 3, chamfer: 4, depth: 4 });
+  run('kalın kenar', { border: 40, magnetD: 12, magnetH: 15 });
+  run('derin yazı', { textDepth: 40, depth: 6 });
+  assert.equal(Cerceve.build(M, Cerceve.read({ width: 40, magnetD: 30 }), ['1', '']).error, 'magnet');
+  assert.equal(Cerceve.names(Cerceve.read({ mode: 'set', top: '#', from: 1, to: 12 })).length, 12);
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 150; i++) {
+    const c = {};
+    for (const [k, [lo, hi]] of Object.entries(Cerceve.limits)) c[k] = lo + rnd() * (hi - lo);
+    c.magnetD = 2 + rnd() * 12; c.width = 60 + rnd() * 190;
+    for (const k in Cerceve.choices) c[k] = Cerceve.choices[k][Math.floor(rnd() * Cerceve.choices[k].length)];
+    c.fit = rnd() > 0.4;
+    const s = Cerceve.read({ ...base, ...c });
+    if (!Cerceve.plan(s).errors.length) run('rastgele ' + i, s, [['1', 'Elif', '10', 'Çiğdem'][i % 4], ['AY', 'YAŞ', 'günlük'][i % 3]]);
+  }
+  console.log('Tamam');
+})().catch((e) => { console.error(e); process.exit(1); });

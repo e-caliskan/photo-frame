@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Çerçeve Atölyesi</title>
+<meta name="description" content="İsimli, mıknatıslı altıgen fotoğraf çerçevesi tasarla ve 3B yazıcı için STL indir.">
+<meta property="og:title" content="Çerçeve Atölyesi">
+<meta property="og:description" content="İsimli, mıknatıslı altıgen fotoğraf çerçevesi tasarla ve 3B yazıcı için STL indir.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M9 5h14l7 11-7 11H9L2 16z' fill='none' stroke='%2306675b' stroke-width='4' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<header>
+  <h1 class="brand" data-en="Frame Studio"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 5h14l7 11-7 11H9L2 16z" fill="none" stroke="#06675b" stroke-width="4" stroke-linejoin="round"/></svg>Çerçeve Atölyesi</h1>
+  <div class="spacer"></div>
+  <label class="language"><span id="langCode">TR</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg><select id="language" aria-label="Dil" data-en-label="Language"><option value="auto">Otomatik</option><option value="tr">Türkçe</option><option value="en">English</option></select></label>
+  <button id="download" class="primary" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M4 16v3a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-3"/></svg><span id="downloadText">STL indir</span></button>
+</header>
+<main>
+  <div class="work">
+    <div id="stage">
+      <canvas id="canvas" aria-label="Çerçevenin üç boyutlu önizlemesi" data-en-label="3D preview of the frame"></canvas>
+      <div class="segment views" id="views">
+        <button data-view="front" class="on" data-en="Front">Ön</button>
+        <button data-view="angle" data-en="Angle">Yandan</button>
+        <button data-view="back" data-en="Back">Arka</button>
+      </div>
+      <p id="loading" data-en="Preparing the 3D engine…">3B motoru hazırlanıyor…</p>
+      <div id="notes" role="status"></div>
+    </div>
+    <dl id="facts"></dl>
+  </div>
+  <form id="settings" autocomplete="off"></form>
+</main>
+<div id="toast" role="status" hidden></div>
+<script src="lib/fflate.js" defer></script>
+<script src="dil.js" defer></script>
+<script src="harfler.js" defer></script>
+<script src="motor.js" defer></script>
+<script src="lib/paket.js" defer></script>
+<script src="sahne.js" defer></script>
+<script src="sayfa.js" defer></script>
+</body>
+</html>
