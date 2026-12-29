@@ -48,7 +48,7 @@ let turn = 0;
   for (let i = 1; i <= 12; i++) run('set ' + i, {}, [String(i), 'AY']);
   for (const font of Object.keys(HARFLER))
     for (const style of ['letters', 'plate'])
-      for (const name of [['1', 'AY'], ['12', 'MESES'], ['Şükrü', 'YAŞ'], ['İLKİM', 'Öğüt Çağ'], ['♥', 'Mehmet Ali'], ['', 'ğüşiöç'], ['7', ''], ['', '']])
+      for (const name of [['1', 'AY'], ['12', 'MESES'], ['Şükrü', 'YAŞ'], ['İLKİM', 'Öğüt Çağ'], ['♥', 'Mehmet Ali'], ['', 'ğüşiöç'], ['7', ''], ['', ''], ['', 'KAAN ALP'], ['1', 'KAAN ALP']])
         run(font + ' ' + style + ' ' + name.join('/'), { font, style }, name);
   run('taşan yazı', { fit: false }, ['MUHAMMED EMİN', 'DOĞUM GÜNÜN']);
   for (const width of [40, 60, 150, 250])
@@ -67,6 +67,21 @@ let turn = 0;
   run('ince kenar', { border: 3, chamfer: 4, depth: 4 });
   run('kalın kenar', { border: 40, magnetD: 12, magnetH: 15 });
   run('derin yazı', { textDepth: 40, depth: 6 });
+  for (const [i, name] of ['AYLİN', 'KAYRA', 'Yağız', 'VAVA', 'Defne Naz', 'TUĞBA', 'Elif Ada', 'MİRAÇ'].entries())
+    for (const [j, font] of Object.keys(HARFLER).entries())
+      run(font + ' isim ' + name, { font, style: (i + j) % 2 ? 'plate' : 'letters', width: 80 + 20 * (i % 4) }, [String(i + 1), name]);
+  // Harfler çerçevenin üstünde tam görünmeli: zeminlide tümü, zeminsizde en az %90'ı.
+  for (const font of Object.keys(HARFLER)) {
+    const face = (style) => {
+      const r = Cerceve.build(M, Cerceve.read({ ...base, font, style }), ['', 'KAAN ALP']), y = [];
+      for (let i = 0; i < r.pos.length; i += 3)
+        if (Math.abs(r.pos[i + 2] - r.plan.text) < 1e-3 && r.pos[i + 1] > r.plan.a - 1e-3) y.push(r.pos[i + 1] - r.plan.a);
+      return [Math.min(...y), Math.max(...y)];
+    };
+    const [low, high] = face('plate'), [, seen] = face('letters');
+    assert(low > 0.7, font + ': zeminli harf çerçeveye değiyor');
+    assert(seen > 0.9 * (high - low), font + ': harfin altı kesiliyor ' + seen / (high - low));
+  }
   assert.equal(Cerceve.build(M, Cerceve.read({ width: 40, magnetD: 30 }), ['1', '']).error, 'magnet');
   assert.equal(Cerceve.names(Cerceve.read({ mode: 'set', top: '#', from: 1, to: 12 })).length, 12);
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;

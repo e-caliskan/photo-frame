@@ -220,7 +220,7 @@ const Cerceve = (() => {
     const { CrossSection } = M;
     const info = { missing: [], small: false, bridges: 0 };
     const limit = s.fit ? p.R : 1e4;
-    const EMBED = Math.min(1.5, p.border / 2);
+    const plate = s.style === 'plate';
     // Alttaki parçanın en üst noktası ve noktalar hariç harf üstü
     let top = p.a,
       caps = p.a,
@@ -240,15 +240,19 @@ const Cerceve = (() => {
       if (k < 6) info.small = true;
       smallest = Math.min(smallest, k);
       const wide = (b.max[0] - b.min[0]) * k;
-      const sink = lines.length ? Math.max(0.8, k * 0.07) : EMBED;
+      // Alttaki parçaya gömülme payı. Küçük harfin altı kesilmesin diye boyla orantılıdır.
+      const sink = lines.length ? Math.max(0.5, k * 0.05) : Math.min(1.5, k * 0.08);
       // Taban çizgisinin altına inen kuyruklar (Ş, Ç, g) alttaki parçada kaybolmasın diye
       // satır kuyruk kadar yükselir, altı arka katmanda bir şeritle dolar.
-      const drop = b.min[1] < -0.06 ? -b.min[1] * k : 0;
-      const base = drop ? top + drop + 0.3 : top - sink;
-      const line = keep(keep(raw.scale(k)).translate((-(b.min[0] + b.max[0]) / 2) * k, base));
+      const drop = b.min[1] < (plate ? 0 : -0.06) ? -b.min[1] * k : 0;
+      // Zeminli yazıyı zemin taşır, harfler hiçbir şeye binmeden açıkta durur.
+      const base = plate ? top + drop + Math.max(0.8, k * 0.1) : drop ? top + drop + 0.3 : top - sink;
+      // Birbirine tek noktada değen harfler STL'de bozuk kenar bırakır, 0,1 mm'den yakın olanlar kaynaşır.
+      const fused = keep(keep(keep(raw.scale(k)).offset(0.05, 'Miter', 2)).offset(-0.045, 'Miter', 2));
+      const line = keep(fused.translate((-(b.min[0] + b.max[0]) / 2) * k, base));
       lines.push(line);
-      if (drop) {
-        const from = caps - sink,
+      if (drop || plate) {
+        const from = caps - Math.max(sink, 0.8),
           strip = keep(CrossSection.square([wide, base + Math.min(1.2, k * 0.12) - from]));
         backing.push(keep(strip.translate(-wide / 2, from)));
       }
@@ -257,7 +261,7 @@ const Cerceve = (() => {
     }
     if (!lines.length) return { info };
     const letters = keep(CrossSection.union(lines));
-    if (s.style === 'plate') {
+    if (plate) {
       const grow = 2,
         close = 2.5;
       const wide = keep(keep(CrossSection.union([letters, ...backing])).offset(grow + close, 'Round', 2, 48));
@@ -301,8 +305,8 @@ const Cerceve = (() => {
         if (l[0] < links[j][0]) links[j] = l;
       });
     }
-    // İki satır üst üste bindiği yerde ayrışsın diye alt satır biraz daha incedir.
-    const solids = lines.map((l, i) => keep(l.extrude(i < lines.length - 1 ? p.text * 0.75 : p.text)));
+    // Zeminsiz iki satır bindiği yerde ayrışsın diye alt satır biraz daha incedir.
+    const solids = lines.map((l, i) => keep(l.extrude(!plate && i < lines.length - 1 ? p.text * 0.75 : p.text)));
     if (backing.length) solids.push(keep(keep(CrossSection.union(backing)).extrude(p.back)));
     return { info, solids };
   }
