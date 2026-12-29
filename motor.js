@@ -30,6 +30,7 @@ const Cerceve = (() => {
   const MAX_SET = 36;
   const CEILING = 0.8, // mıknatısın üstünde kalan plastik
     WALL = 1.6; // mıknatısın yanında kalan plastik
+  const TEMPLATE = { band: 6, thick: 2 }; // basılan kesim şablonunun bant genişliği ve kalınlığı
   const defaults = () => ({
     ...Object.fromEntries(Object.entries(limits).map(([k, v]) => [k, v[3]])),
     mode: 'single',
@@ -386,5 +387,24 @@ const Cerceve = (() => {
       `<polygon points="${hexagon(R).map((q) => q.map(f).join()).join(' ')}" fill="none" stroke="#000" stroke-width=".2"/></svg>`
     );
   }
-  return { limits, choices, defaults, read, clamp, names, plan, build, stl, cutter, hexagon, COS, MAX_SET };
+  // Aynı şablonun basılabilen hali: dış kenarı kesim çizgisi olan, ortası boş altıgen halka.
+  function template(p) {
+    const R = p.photo[0] / 2,
+      band = Math.min(TEMPLATE.band, R * COS * 0.35); // küçük çerçevede de ortası açık kalır
+    const rings = [hexagon(R), hexagon(R - band / COS)];
+    const pos = new Float32Array([0, TEMPLATE.thick].flatMap((z) => rings.flatMap((r) => r.flatMap(([x, y]) => [x, y, z]))));
+    const tri = rings[0].flatMap((_, i) => {
+      const at = (level, ring, k) => 12 * level + 6 * ring + (k % 6),
+        quad = (a, b, c, d) => [a, b, c, a, c, d],
+        [lo, li, to, ti] = [[0, 0], [0, 1], [1, 0], [1, 1]].map(([z, r]) => [at(z, r, i), at(z, r, i + 1)]);
+      return [
+        ...quad(lo[0], lo[1], to[1], to[0]), // dış duvar
+        ...quad(li[1], li[0], ti[0], ti[1]), // iç duvar
+        ...quad(to[0], to[1], ti[1], ti[0]), // üst
+        ...quad(lo[1], lo[0], li[0], li[1]), // alt
+      ];
+    });
+    return { pos, tri: new Uint32Array(tri) };
+  }
+  return { limits, choices, defaults, read, clamp, names, plan, build, stl, cutter, template, hexagon, COS, MAX_SET };
 })();

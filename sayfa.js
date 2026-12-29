@@ -61,7 +61,9 @@
     slider('depth', 'Derinlik', 'Depth') +
     slider('floor', 'Arka taban kalınlığı', 'Back thickness') +
     slider('chamfer', 'Kenar pahı', 'Edge bevel') +
-    `<button type="button" class="outline" id="cutter" data-en="Photo cutting template (SVG)">Fotoğraf kesim şablonu (SVG)</button></fieldset>` +
+    `<button type="button" class="outline" id="template" data-en="Photo cutting template (STL)">Fotoğraf kesim şablonu (STL)</button>` +
+    `<button type="button" class="outline" id="cutter" data-en="Photo cutting template (SVG)">Fotoğraf kesim şablonu (SVG)</button>` +
+    `<p class="note" data-en="The STL is a hollow frame to 3D print. Place it on the photo, line up the picture through the opening and cut along the outer edge.">STL, 3B yazıcıda basılan ortası boş bir çerçevedir. Fotoğrafın üstüne koy, kareyi ortasından ayarla, dış kenarından kes.</p></fieldset>` +
     `<fieldset>${head('Neodyum mıknatıs', 'Neodymium magnets')}<div class="chips" id="presets">${[[5, 2], [6, 2], [8, 2], [8, 3], [10, 2], [10, 3], [12, 3]].map((v) => `<button type="button" data-magnet="${v}">${v.join(' × ')}</button>`).join('')}</div>` +
     slider('magnetD', 'Mıknatıs çapı', 'Magnet diameter') +
     slider('magnetH', 'Mıknatıs kalınlığı', 'Magnet thickness') +
@@ -221,9 +223,13 @@
     if (s.mode === 'single') return save(file(names[0]), C.stl(results[0]), 'model/stl');
     const files = {};
     results.forEach((r, i) => (files[String(i + 1).padStart(2, '0') + '-' + file(names[i])] = C.stl(r)));
-    files[t('fotograf-kesim-sablonu.svg', 'photo-cutting-template.svg')] = fflate.strToU8(C.cutter(C.plan(s)));
+    const cut = t('fotograf-kesim-sablonu', 'photo-cutting-template');
+    files[cut + '.svg'] = fflate.strToU8(C.cutter(C.plan(s)));
+    files[cut + '.stl'] = C.stl(C.template(C.plan(s)));
     save(t('cerceve-seti-', 'frame-set-') + s.width + 'mm.zip', fflate.zipSync(files, { level: 5 }), 'application/zip');
   };
+  $('template').onclick = () =>
+    save(t('fotograf-kesim-sablonu-', 'photo-cutting-template-') + s.width + 'mm.stl', C.stl(C.template(C.plan(s))), 'model/stl');
   $('cutter').onclick = () =>
     save(t('fotograf-kesim-sablonu-', 'photo-cutting-template-') + s.width + 'mm.svg', C.cutter(C.plan(s)), 'image/svg+xml');
 

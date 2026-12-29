@@ -13,11 +13,11 @@
 - 40–250 mm en, ayarlanabilir kenar genişliği, derinlik ve taban
 - Mıknatıs çapı, kalınlığı, boşluk payı, delik sayısı ve yeri
 - Numaralı set: örneğin 1–12 ay için 12 STL içeren ZIP
-- Fotoğrafı kesmek için gerçek boyutlu SVG
+- Fotoğrafı kesmek için gerçek boyutlu şablon: kâğıda SVG, 3B yazıcıya ortası boş STL
 
 ## Baskı
 
-Arka yüz tablaya gelecek şekilde, desteksiz bas. 0,4 mm nozül ve 0,2 mm katman yeterli. Fotoğraf önden yapıştırılır. Sete başlamadan önce tek çerçeve basıp mıknatısın deliğe oturduğunu dene, gerekirse "Çapa eklenen boşluk" ayarını değiştir.
+Arka yüz tablaya gelecek şekilde, desteksiz bas. 0,4 mm nozül ve 0,2 mm katman yeterli. Fotoğraf önden yapıştırılır. Kesim şablonunu fotoğrafın üstüne koyup dış kenarından kes. Sete başlamadan önce tek çerçeve basıp mıknatısın deliğe oturduğunu dene, gerekirse "Çapa eklenen boşluk" ayarını değiştir.
 
 Küçük mıknatıslar yutulursa tehlikelidir. Yapıştır ve çocuklardan uzak tut.
 

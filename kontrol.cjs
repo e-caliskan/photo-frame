@@ -44,6 +44,25 @@ let turn = 0;
     console.log(label.padEnd(34), r.size.map((x) => x.toFixed(1)).join(' × '), '·', r.tri.length / 3, 'üçgen · köprü', r.info.bridges ?? 0, '·', (performance.now() - t).toFixed(0), 'ms');
     return r;
   };
+  // Kesim şablonu: dış kenarı fotoğraf ölçüsünde, ortası boş, kapalı bir altıgen halka.
+  for (const change of [{}, { width: 40, border: 40 }, { width: 250, border: 3 }, { width: 80, border: 12 }]) {
+    const p = Cerceve.plan(Cerceve.read({ ...base, ...change })), label = 'şablon ' + JSON.stringify(change);
+    const r = Cerceve.template(p); verify(Cerceve.stl(r), label);
+    const axis = (k) => Array.from(r.pos).filter((_, i) => i % 3 === k), span = (k) => Math.max(...axis(k)) - Math.min(...axis(k));
+    assert(Math.abs(span(0) - p.photo[0]) < 1e-3 && Math.abs(span(1) - p.photo[1]) < 1e-3, label + ': dış ölçü');
+    assert(Math.min(...axis(2)) === 0 && span(2) === 2, label + ': kalınlık');
+    // Fotoğraf ortadan görünmeli, bant da basılabilecek kadar geniş olmalı.
+    const inner = Math.min(...axis(0).map((x, i) => Math.hypot(x, axis(1)[i]))), band = (p.photo[0] / 2 - inner) * Cerceve.COS;
+    assert(inner > 0.6 * (p.photo[0] / 2) && band > 1.6, label + ': bant ' + band);
+    // İşaretli hacim pozitifse yüzeyler dışa bakar ve ortası gerçekten boştur.
+    let volume = 0;
+    for (let i = 0; i < r.tri.length; i += 3) {
+      const [a, b, c] = [0, 1, 2].map((j) => r.pos.subarray(3 * r.tri[i + j], 3 * r.tri[i + j] + 3));
+      volume += (a[0] * (b[1] * c[2] - b[2] * c[1]) + a[1] * (b[2] * c[0] - b[0] * c[2]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6;
+    }
+    const want = 3 * Cerceve.COS * ((p.photo[0] / 2) ** 2 - inner ** 2) * 2;
+    assert(Math.abs(volume / want - 1) < 1e-3, label + `: hacim ${volume} ${want}`);
+  }
   run('varsayılan', {});
   for (let i = 1; i <= 12; i++) run('set ' + i, {}, [String(i), 'AY']);
   for (const font of Object.keys(HARFLER))
